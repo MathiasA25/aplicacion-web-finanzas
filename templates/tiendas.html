@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set pagina = 'tiendas' %}
+{% block titulo %}Tiendas{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">PLATAFORMA</p>
+<div class="barra">
+    <h2>Negocios registrados</h2>
+    <a href="{{ url_for('tienda_form') }}" class="boton">+ Nuevo negocio</a>
+</div>
+
+{% for m in get_flashed_messages() %}<div class="aviso">{{ m }}</div>{% endfor %}
+{% if aviso %}
+<div class="aviso">
+    Usuario administrador creado: <strong>{{ aviso.usuario }}</strong> ·
+    Contraseña temporal: <strong>{{ aviso.clave }}</strong>.
+    Anótala ahora, no se volverá a mostrar.
+</div>
+{% endif %}
+
+<div class="tarjeta">
+    <table class="tabla">
+        <thead>
+            <tr>
+                <th>NEGOCIO</th><th>GIRO</th><th>ADMINISTRADOR</th><th>USUARIO</th>
+                <th>CLIENTES</th><th>ESTADO</th><th>ACCIONES</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in tiendas %}
+            <tr>
+                <td>{{ t.nombre_comercial }}<br><small class="texto-suave">{{ t.telefono or '-' }}</small></td>
+                <td>{{ t.giro }}</td>
+                <td>{{ t.administrador }}</td>
+                <td>{{ t.usuario or '-' }}</td>
+                <td>{{ t.n_clientes }}</td>
+                <td><span class="badge {{ 'badge-verde' if t.estado == 'Activa' else 'badge-gris' }}">{{ t.estado }}</span></td>
+                <td>
+                    <div class="acciones-fila">
+                        <a href="{{ url_for('tienda_form', id_tienda=t.id_tienda) }}" class="boton boton-claro boton-chico">Editar</a>
+                        <form method="POST" action="{{ url_for('tienda_estado', id_tienda=t.id_tienda) }}"
+                              onsubmit="return confirm('¿Seguro que quieres continuar?');">
+                            <button type="submit" class="boton boton-claro boton-chico">
+                                {{ 'Dar de baja' if t.estado == 'Activa' else 'Reactivar' }}
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7">Todavía no hay negocios registrados.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

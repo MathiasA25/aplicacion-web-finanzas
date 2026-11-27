@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set pagina = 'nueva_compra' %}
+{% block titulo %}Nueva compra{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+<h2>Nueva compra a crédito</h2>
+
+{% for m in get_flashed_messages() %}<div class="aviso">{{ m }}</div>{% endfor %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="POST">
+    <div class="tarjeta">
+        <h3>Datos de la operación</h3>
+        <div class="grid-form">
+            <div><label>Cliente
+                <select name="id_cliente" required>
+                    {% for c in clientes %}
+                    <option value="{{ c.id_cliente }}" {% if f.get('id_cliente') == c.id_cliente|string %}selected{% endif %}>{{ c.nombre_cliente }}</option>
+                    {% endfor %}
+                </select></label>
+                <small class="ayuda">Solo aparecen los clientes activos.</small></div>
+            <div><label>Fecha y hora de compra
+                <input type="datetime-local" name="fecha_compra" value="{{ f.get('fecha_compra', ahora) }}" required></label>
+                <small class="ayuda">Define en qué ciclo de corte entra la compra y cuándo vence.</small></div>
+            <div><label>Modalidad de pago
+                <select name="modalidad">
+                    <option value="FIN_DE_MES" {% if f.get('modalidad') == 'FIN_DE_MES' %}selected{% endif %}>Un pago a fin de mes</option>
+                    <option value="CUOTAS" {% if f.get('modalidad') == 'CUOTAS' %}selected{% endif %}>En cuotas</option>
+                </select></label>
+                <small class="ayuda">Un pago: se cancela todo en la fecha de pago. En cuotas: se genera un cronograma.</small></div>
+            <div><label>Número de cuotas (solo si es en cuotas)
+                <input type="number" name="n_cuotas" min="1" value="{{ f.get('n_cuotas', '') }}"></label>
+                <small class="ayuda">Solo en cuotas. No puede superar el plazo máximo del cliente.</small></div>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h3>Detalle de compra</h3>
+        <p class="texto-suave">Cantidad: escribe cuántas unidades lleva el cliente de cada producto y deja 0 en los que no compra. Se puede usar decimales, por ejemplo 1.5 kg.</p>
+        <table class="tabla">
+            <thead>
+                <tr><th>PRODUCTO / SERVICIO</th><th>UNIDAD</th><th>PRECIO CRÉDITO</th><th>MODALIDAD</th><th>CANTIDAD</th></tr>
+            </thead>
+            <tbody>
+                {% for p in productos %}
+                <tr>
+                    <td>{{ p.nombre }}</td>
+                    <td>{{ p.unidad_medida }}</td>
+                    <td>S/ {{ '%.2f'|format(p.precio_credito) }}</td>
+                    <td>{{ 'Fin de mes y cuotas' if p.modalidad_permitida == 'AMBAS' else 'Solo fin de mes' }}</td>
+                    <td><input type="number" name="cant_{{ p.id_producto }}" min="0" step="0.01"
+                               value="{{ f.get('cant_' ~ p.id_producto, 0) }}"></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No hay productos registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="acciones">
+        <a href="{{ url_for('clientes') }}" class="boton boton-claro">Cancelar</a>
+        <button type="submit" class="boton">Registrar compra</button>
+    </div>
+</form>
+{% endblock %}

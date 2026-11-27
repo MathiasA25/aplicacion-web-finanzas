@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% set pagina = 'tiendas' %}
+{% block titulo %}{{ 'Editar' if tienda else 'Nuevo' }} negocio{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">PLATAFORMA</p>
+<h2>{{ 'Editar negocio' if tienda else 'Nuevo negocio' }}</h2>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="POST">
+    <div class="tarjeta">
+        <h3>Datos del negocio</h3>
+        <div class="grid-form">
+            <div><label>Nombre comercial
+                <input type="text" name="nombre_comercial" maxlength="100"
+                       value="{{ v.get('nombre_comercial', '') }}" required></label>
+                <small class="ayuda">Nombre con el que el negocio atiende al público.</small></div>
+            <div><label>Giro
+                <input type="text" name="giro" maxlength="50"
+                       value="{{ v.get('giro', '') }}" required></label>
+                <small class="ayuda">Actividad del negocio. Ejemplo: Bodega, Minimarket.</small></div>
+            <div><label>Dirección
+                <input type="text" name="direccion" maxlength="150"
+                       value="{{ v.get('direccion', '') }}"></label>
+                <small class="ayuda">Opcional. Dirección del local.</small></div>
+            <div><label>Teléfono
+                <input type="text" name="telefono" maxlength="15"
+                       value="{{ v.get('telefono', '') }}"></label>
+                <small class="ayuda">Opcional. Hasta 15 caracteres.</small></div>
+            <div><label>Correo
+                <input type="email" name="correo" maxlength="100"
+                       value="{{ v.get('correo', '') }}"></label>
+                <small class="ayuda">Opcional. Ejemplo: negocio@correo.com.</small></div>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h3>Administrador del negocio</h3>
+        <div class="grid-form">
+            <div><label>Nombres y apellidos
+                <input type="text" name="administrador" maxlength="100"
+                       value="{{ v.get('administrador', '') }}" required></label>
+                <small class="ayuda">Persona responsable de administrar el negocio en la plataforma.</small></div>
+            {% if tienda %}
+            <div><label>Usuario de acceso
+                <input type="text" value="{{ tienda.usuario or '-' }}" readonly></label>
+                <small class="ayuda">Con este usuario ingresa al sistema. No se puede cambiar.</small></div>
+            {% else %}
+            <div><label>Usuario de acceso
+                <input type="text" name="usuario" maxlength="50"
+                       value="{{ v.get('usuario', '') }}" required></label>
+                <small class="ayuda">Con este usuario ingresará al sistema. Debe ser único. Ejemplo: ana.quispe.</small></div>
+            {% endif %}
+        </div>
+        {% if not tienda %}
+        <p class="texto-suave">La contraseña se genera sola y se muestra una vez al guardar.</p>
+        {% endif %}
+    </div>
+
+    <div class="acciones">
+        <a href="{{ url_for('tiendas') }}" class="boton boton-claro">Cancelar</a>
+        <button type="submit" class="boton">Guardar</button>
+    </div>
+</form>
+
+{% if tienda %}
+<form method="POST" action="{{ url_for('tienda_estado', id_tienda=tienda.id_tienda) }}"
+      class="acciones" onsubmit="return confirm('¿Seguro que quieres continuar?');">
+    <button type="submit" class="boton boton-claro">
+        {{ 'Dar de baja al negocio' if tienda.estado == 'Activa' else 'Reactivar negocio' }}
+    </button>
+</form>
+{% endif %}
+{% endblock %}

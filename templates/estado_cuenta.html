@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set pagina = 'estados' %}
+{% block titulo %}Estado de cuenta{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+
+<div class="barra">
+    <h2>Estado de cuenta</h2>
+    <form method="GET">
+        <select name="id_cliente" onchange="this.form.submit()" class="selector">
+            {% for c in clientes %}
+            <option value="{{ c.id_cliente }}" {% if c.id_cliente == id_cliente %}selected{% endif %}>{{ c.nombre_cliente }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{% for ciclo in ciclos %}
+<div class="tarjeta">
+    <div class="barra">
+        <h3>Compras con vencimiento el {{ ciclo.vencimiento.strftime('%d/%m/%Y') }}</h3>
+        <span class="badge {{ 'badge-rojo' if ciclo.estado == 'Vencido' else 'badge-ambar' }}">{{ ciclo.estado }}</span>
+    </div>
+
+    <table class="tabla">
+        <thead>
+            <tr><th>FECHA</th><th>COMPRA</th><th>CAPITAL</th><th>DÍAS</th><th>INTERÉS</th></tr>
+        </thead>
+        <tbody>
+            {% for x in ciclo.compras %}
+            <tr>
+                <td>{{ x.fecha.strftime('%d/%m/%Y') }}</td>
+                <td>{{ 'CO-%03d'|format(x.id_compra) }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(x.capital) }}</td>
+                <td>{{ x.dias }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(x.interes) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="totales">
+        <div><span>Capital de las compras</span><strong>{{ moneda }} {{ '%.2f'|format(ciclo.capital) }}</strong></div>
+        <div><span>Interés compensatorio</span><strong>{{ moneda }} {{ '%.2f'|format(ciclo.interes) }}</strong></div>
+        <div><span>Total al vencimiento</span><strong>{{ moneda }} {{ '%.2f'|format(ciclo.al_vencimiento) }}</strong></div>
+        {% if ciclo.dias_mora > 0 %}
+        <div class="mora"><span>Intereses por mora al {{ hoy.strftime('%d/%m/%Y') }} ({{ ciclo.dias_mora }} días)</span><strong>{{ moneda }} {{ '%.2f'|format(ciclo.mora) }}</strong></div>
+        {% endif %}
+        <div class="total-final"><span>Total a pagar</span><strong>{{ moneda }} {{ '%.2f'|format(ciclo.total) }}</strong></div>
+    </div>
+</div>
+{% else %}
+<div class="tarjeta">Este cliente no tiene compras a fin de mes pendientes.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set pagina = 'productos' %}
+{% block titulo %}{{ 'Editar' if producto else 'Nuevo' }} producto{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+<h2>{{ 'Editar producto o servicio' if producto else 'Nuevo producto o servicio' }}</h2>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="tarjeta">
+        <div class="grid-form">
+            <div><label>Nombre / descripción
+                <input type="text" name="nombre" maxlength="100" value="{{ v.get('nombre', '') }}" required></label>
+                <small class="ayuda">Nombre con el que aparece en las compras. Ejemplo: Arroz Costeño 1 kg.</small></div>
+            <div><label>Tipo
+                <select name="tipo">
+                    <option value="Producto" {% if v.get('tipo', 'Producto') == 'Producto' %}selected{% endif %}>Producto</option>
+                    <option value="Servicio" {% if v.get('tipo') == 'Servicio' %}selected{% endif %}>Servicio</option>
+                </select></label>
+                <small class="ayuda">Producto: bien que se entrega. Servicio: trabajo o atención.</small></div>
+            <div><label>Unidad de medida
+                <input type="text" name="unidad_medida" maxlength="30" value="{{ v.get('unidad_medida', '') }}" required></label>
+                <small class="ayuda">Cómo se vende. Ejemplo: Kg, Botella, Hora.</small></div>
+
+            <div><label>Marca
+                <input type="text" name="marca" maxlength="100" value="{{ v.get('marca', '') }}"></label>
+                <small class="ayuda">Opcional. Marca del producto.</small></div>
+            <div><label>Proveedor
+                <input type="text" name="proveedor" maxlength="100" value="{{ v.get('proveedor', '') }}"></label>
+                <small class="ayuda">Opcional. Quién abastece este producto.</small></div>
+            <div><label>Descripción adicional
+                <input type="text" name="descripcion" maxlength="200" value="{{ v.get('descripcion', '') }}"></label>
+                <small class="ayuda">Opcional. Detalle extra, hasta 200 caracteres.</small></div>
+
+            <div><label>Precio al contado (S/)
+                <input type="number" name="precio_contado" step="0.01" min="0" value="{{ v.get('precio_contado', '') }}" required></label>
+                <small class="ayuda">Precio si el cliente paga en el momento.</small></div>
+            <div><label>Precio a crédito (S/)
+                <input type="number" name="precio_credito" step="0.01" min="0" value="{{ v.get('precio_credito', '') }}" required></label>
+                <small class="ayuda">Precio que se cobra en las compras a crédito.</small></div>
+            <div><label>Modalidad permitida
+                <select name="modalidad_permitida">
+                    <option value="AMBAS" {% if v.get('modalidad_permitida', 'AMBAS') == 'AMBAS' %}selected{% endif %}>Fin de mes y cuotas</option>
+                    <option value="FIN_DE_MES" {% if v.get('modalidad_permitida') == 'FIN_DE_MES' %}selected{% endif %}>Solo fin de mes</option>
+                </select></label>
+                <small class="ayuda">Solo fin de mes: no se podrá vender en cuotas.</small></div>
+
+            <div><label>Imagen del producto o servicio
+                <input type="file" name="imagen" accept="image/*"></label>
+                <small class="ayuda">Opcional. PNG, JPG, WEBP o GIF de hasta 2 MB.</small>
+                {% if producto and producto.imagen %}
+                    <img class="vista-previa" src="{{ url_for('static', filename=producto.imagen) }}" alt="">
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="acciones">
+        <a href="{{ url_for('productos') }}" class="boton boton-claro">Cancelar</a>
+        <button type="submit" class="boton">Guardar cambios</button>
+    </div>
+</form>
+{% endblock %}

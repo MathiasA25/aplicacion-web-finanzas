@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% set pagina = 'clientes' %}
+{% block titulo %}{{ 'Editar cliente' if cliente else 'Nuevo cliente' }}{% endblock %}
+
+{% block contenido %}
+{% macro opciones(lista, actual) %}
+    {% for valor, texto in lista %}
+    <option value="{{ valor }}" {% if valor == actual %}selected{% endif %}>{{ texto }}</option>
+    {% endfor %}
+{% endmacro %}
+{% set periodos = [('Diaria','Diaria'), ('Mensual','Mensual'), ('Bimestral','Bimestral'),
+                   ('Trimestral','Trimestral'), ('Semestral','Semestral'), ('Anual','Anual')] %}
+{% set monedas = [('PEN','PEN - Soles'), ('USD','USD - Dólares')] %}
+{% set tipos = [('Efectiva','Efectiva'), ('Nominal','Nominal')] %}
+{% set capitalizaciones = [('','No aplica - Tasa efectiva')] + periodos %}
+
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+<h2>Cliente y condiciones de crédito</h2>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="POST">
+    <div class="tarjeta">
+        <h3>Datos del cliente</h3>
+        <div class="grid-form">
+            <div><label>Nombres y apellidos
+                <input type="text" name="nombre_cliente" value="{{ f.get('nombre_cliente', '') }}" required></label>
+                <small class="ayuda">Nombre completo, como figura en su documento.</small></div>
+            <div><label>Documento (DNI / CE)
+                <input type="text" name="documento_cliente" value="{{ f.get('documento_cliente', '') }}" required></label>
+                <small class="ayuda">DNI o carné de extranjería del cliente.</small></div>
+            <div><label>Teléfono
+                <input type="text" name="telefono_cliente" value="{{ f.get('telefono_cliente', '') }}"></label>
+                <small class="ayuda">Opcional. Para contactar al cliente.</small></div>
+            <div><label>Correo
+                <input type="email" name="correo_cliente" value="{{ f.get('correo_cliente', '') }}"></label>
+                <small class="ayuda">Opcional. Ejemplo: cliente@correo.com.</small></div>
+            <div><label>Dirección
+                <input type="text" name="direccion_cliente" value="{{ f.get('direccion_cliente', '') }}"></label>
+                <small class="ayuda">Opcional. Domicilio del cliente.</small></div>
+            {% if cliente %}
+            <div><label>Usuario de consulta
+                <input type="text" value="{{ cliente.usuario or '-' }}" readonly></label>
+                <small class="ayuda">Con este usuario el cliente consulta su deuda. No se puede cambiar.</small></div>
+            {% else %}
+            <div><label>Usuario de consulta
+                <input type="text" name="usuario" value="{{ f.get('usuario', '') }}" required></label>
+                <small class="ayuda">Con este usuario el cliente consultará su deuda. Debe ser único. La contraseña se genera sola.</small></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h3>Condiciones de la línea de crédito</h3>
+        <div class="grid-form">
+            <div><label>Moneda
+                <select name="moneda">{{ opciones(monedas, f.get('moneda', 'PEN')) }}</select></label>
+                <small class="ayuda">Moneda en la que se maneja el crédito del cliente.</small></div>
+            <div><label>Límite de crédito
+                <input type="number" name="limite_credito" step="0.01" min="0"
+                       value="{{ f.get('limite_credito', '') }}" required></label>
+                <small class="ayuda">Máximo que puede deber en total, sumando todas sus compras pendientes.</small></div>
+            <div><label>Plazo máximo en meses
+                <input type="number" name="plazo_maximo" min="0"
+                       value="{{ f.get('plazo_maximo', '') }}" required></label>
+                <small class="ayuda">Número máximo de cuotas que puede tener una compra en cuotas.</small></div>
+
+            <div><label>Tipo de tasa compensatoria
+                <select name="tipo_tasa">{{ opciones(tipos, f.get('tipo_tasa', 'Efectiva')) }}</select></label>
+                <small class="ayuda">Efectiva: se aplica tal cual. Nominal: se convierte usando su capitalización.</small></div>
+            <div><label>Tasa compensatoria (%)
+                <input type="number" name="tasa_interes" step="0.0000001" min="0.0000001"
+                       value="{{ f.get('tasa_interes', '') }}" required></label>
+                <small class="ayuda">Interés por financiar la compra, en porcentaje con hasta 7 decimales. Ejemplo: 24 para 24%.</small></div>
+            <div><label>Periodo de la tasa
+                <select name="periodo_tasa">{{ opciones(periodos, f.get('periodo_tasa', 'Mensual')) }}</select></label>
+                <small class="ayuda">Periodo al que corresponde la tasa. Ejemplo: Anual si la tasa es 24% anual.</small></div>
+
+            <div><label>Capitalización (solo si es nominal)
+                <select name="capitalizacion">{{ opciones(capitalizaciones, f.get('capitalizacion', '')) }}</select></label>
+                <small class="ayuda">Solo para tasa nominal: cada cuánto se suman los intereses al capital.</small></div>
+            <div><label>Día de corte
+                <input type="number" name="dia_corte" min="1" max="31"
+                       value="{{ f.get('dia_corte', '') }}" required></label>
+                <small class="ayuda">Día del mes en que se cierra el ciclo de compras (1 a 31).</small></div>
+            <div><label>Hora de corte
+                <input type="time" name="hora_corte" value="{{ f.get('hora_corte', '23:59') }}" required></label>
+                <small class="ayuda">Hora límite del día de corte. Las compras posteriores pasan al ciclo siguiente.</small></div>
+
+            <div><label>Día de pago
+                <input type="number" name="dia_pago" min="1" max="31"
+                       value="{{ f.get('dia_pago', '') }}" required></label>
+                <small class="ayuda">Día del mes en que vence el pago del ciclo (1 a 31).</small></div>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h3>Condiciones de mora</h3>
+        <div class="grid-form">
+            <div><label>Tipo de tasa moratoria
+                <select name="tipo_tasa_moratoria">{{ opciones(tipos, f.get('tipo_tasa_moratoria', 'Efectiva')) }}</select></label>
+                <small class="ayuda">Efectiva o nominal, igual que la tasa compensatoria.</small></div>
+            <div><label>Tasa moratoria (%)
+                <input type="number" name="tasa_moratoria" step="0.0000001" min="0"
+                       value="{{ f.get('tasa_moratoria', '') }}" required></label>
+                <small class="ayuda">Interés adicional por pagar después del vencimiento, en porcentaje con hasta 7 decimales.</small></div>
+            <div><label>Periodo de la tasa moratoria
+                <select name="periodo_tasa_moratoria">{{ opciones(periodos, f.get('periodo_tasa_moratoria', 'Mensual')) }}</select></label>
+                <small class="ayuda">Periodo al que corresponde la tasa moratoria.</small></div>
+            <div><label>Capitalización (solo si es nominal)
+                <select name="capitalizacion_mora">{{ opciones(capitalizaciones, f.get('capitalizacion_mora', '')) }}</select></label>
+                <small class="ayuda">Solo para tasa moratoria nominal: cada cuánto se capitaliza.</small></div>
+        </div>
+    </div>
+
+    <div class="acciones">
+        <a href="{{ url_for('clientes') }}" class="boton boton-claro">Cancelar</a>
+        <button type="submit" class="boton">Guardar condiciones</button>
+    </div>
+</form>
+
+{% if cliente %}
+<form method="POST" action="{{ url_for('cliente_estado', id_cliente=cliente.id_cliente) }}"
+      class="acciones" onsubmit="return confirm('¿Seguro que quieres continuar?');">
+    <button type="submit" class="boton boton-claro">
+        {{ 'Dar de baja al cliente' if cliente.estado == 'Activo' else 'Reactivar cliente' }}
+    </button>
+</form>
+{% endif %}
+{% endblock %}

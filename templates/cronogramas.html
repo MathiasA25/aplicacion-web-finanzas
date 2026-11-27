@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set pagina = 'cronogramas' %}
+{% block titulo %}Cronogramas{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+
+<div class="barra">
+    <h2>Cronograma de cuotas</h2>
+    <form method="GET">
+        <select name="id_cliente" onchange="this.form.submit()" class="selector">
+            {% for c in clientes %}
+            <option value="{{ c.id_cliente }}" {% if c.id_cliente == id_cliente %}selected{% endif %}>{{ c.nombre_cliente }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{% if compra %}
+<div class="pestanas">
+    {% for c in compras %}
+    <a href="{{ url_for('cronogramas', id_cliente=id_cliente, id_compra=c.id_compra) }}"
+       class="{{ 'activa' if c.id_compra == compra.id_compra }}">
+        {{ 'CO-%03d'|format(c.id_compra) }} · {{ c.fecha_compra.strftime('%d/%m/%Y') }}
+    </a>
+    {% endfor %}
+</div>
+
+{% if resumen %}
+<div class="resumen">
+    <div class="tarjeta"><span>Periodo de gracia total</span><strong>{{ resumen.dias_gracia }} días</strong></div>
+    <div class="tarjeta"><span>Capital después de la gracia</span><strong>{{ compra.tipo_moneda }} {{ '%.2f'|format(resumen.capital_gracia) }}</strong></div>
+    <div class="tarjeta"><span>Cuota mensual</span><strong>{{ compra.tipo_moneda }} {{ '%.2f'|format(resumen.cuota) }}</strong></div>
+</div>
+
+<div class="tarjeta">
+    <h3>Condiciones del financiamiento</h3>
+    <div class="grid-form">
+        <div><span class="texto-suave">Compra</span><br><strong>{{ compra.fecha_compra.strftime('%d/%m/%Y') }}</strong></div>
+        <div><span class="texto-suave">Fin de gracia</span><br><strong>{{ compra.fecha_vencimiento.strftime('%d/%m/%Y') }}</strong></div>
+        <div><span class="texto-suave">Primera cuota</span><br><strong>{{ cuotas[0].vencimiento.strftime('%d/%m/%Y') }}</strong></div>
+        <div><span class="texto-suave">Tasa efectiva mensual</span><br><strong>{{ '%.7f'|format(resumen.tasa_mensual) }} %</strong></div>
+        <div><span class="texto-suave">Plazo</span><br><strong>{{ compra.plazo_credito }} meses</strong></div>
+        <div><span class="texto-suave">Método</span><br><strong>Francés vencido</strong></div>
+    </div>
+</div>
+{% endif %}
+
+<div class="tarjeta">
+    <h3>Plan de pagos</h3>
+    <table class="tabla">
+        <thead>
+            <tr><th>CUOTA</th><th>VENCIMIENTO</th><th>IMPORTE</th><th>INTERÉS</th><th>AMORTIZACIÓN</th><th>SALDO</th><th>ESTADO</th></tr>
+        </thead>
+        <tbody>
+            {% for q in cuotas %}
+            <tr>
+                <td>{{ q.numero_cuota }}</td>
+                <td>{{ q.vencimiento.strftime('%d/%m/%Y') }}</td>
+                <td>{{ compra.tipo_moneda }} {{ '%.2f'|format(q.importe) }}</td>
+                <td>{{ compra.tipo_moneda }} {{ '%.2f'|format(q.interes) }}</td>
+                <td>{{ compra.tipo_moneda }} {{ '%.2f'|format(q.amortizacion) }}</td>
+                <td>{{ compra.tipo_moneda }} {{ '%.2f'|format(q.saldo) }}
+                <td>{{ q.estado }}</td></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="tarjeta">Este cliente no tiene compras en cuotas.</div>
+{% endif %}
+{% endblock %}

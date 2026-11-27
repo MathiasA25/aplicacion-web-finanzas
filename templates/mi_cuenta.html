@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% set pagina = 'mi_cuenta' %}
+{% block titulo %}Mi cuenta{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+<h2>Mi estado de cuenta</h2>
+
+<div class="resumen">
+    <div class="tarjeta"><span>Total a pagar</span><strong>{{ moneda }} {{ '%.2f'|format(total) }}</strong></div>
+    <div class="tarjeta"><span>Próximo vencimiento</span>
+        <strong>{{ proximo.strftime('%d/%m/%Y') if proximo else '-' }}</strong></div>
+    <div class="tarjeta"><span>Estado de la deuda</span>
+        <strong>
+            <span class="badge {{ 'badge-rojo' if estado == 'Vencida' else 'badge-ambar' }}">{{ estado }}</span>
+        </strong></div>
+</div>
+
+{% if max_mora > 0 %}
+<div class="aviso">Tienes {{ max_mora }} días de atraso. Los importes incluyen los intereses por mora hasta hoy.</div>
+{% endif %}
+
+<div class="tarjeta">
+    <h3>Mis deudas</h3>
+    <p class="texto-suave">De las compras en cuotas se muestra la próxima cuota pendiente de cada una.</p>
+    <table class="tabla">
+        <thead><tr><th>DEUDA</th><th>VENCIMIENTO</th><th>INTERESES</th><th>MORA</th><th>TOTAL</th></tr></thead>
+        <tbody>
+            {% for d in deudas %}
+            <tr>
+                <td>{{ d.titulo }}</td>
+                <td>{{ d.vencimiento.strftime('%d/%m/%Y') }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(d.interes) }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(d.mora) }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(d.total) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No tienes deudas pendientes.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="tarjeta">
+    <h3>Mis compras</h3>
+    <table class="tabla">
+        <thead><tr><th>FECHA</th><th>OPERACIÓN</th><th>IMPORTE</th><th>FORMA DE PAGO</th><th>ESTADO</th></tr></thead>
+        <tbody>
+            {% for c in compras %}
+            <tr>
+                <td>{{ c.fecha_compra.strftime('%d/%m/%Y') }}</td>
+                <td>{{ 'CO-%03d'|format(c.id_compra) }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(c.monto_compra) }}</td>
+                <td>{{ 'Fin de mes' if c.modalidad_pago == 'FIN_DE_MES' else 'En cuotas' }}</td>
+                <td>{{ c.estado_credito }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">Todavía no tienes compras.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="tarjeta">
+    <h3>Mis pagos</h3>
+    <table class="tabla">
+        <thead><tr><th>FECHA</th><th>MONTO</th><th>MORA INCLUIDA</th><th>MEDIO</th></tr></thead>
+        <tbody>
+            {% for p in pagos %}
+            <tr>
+                <td>{{ p.fecha_pago.strftime('%d/%m/%Y') }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(p.monto_pagado) }}</td>
+                <td>{{ moneda }} {{ '%.2f'|format(p.monto_mora) }}</td>
+                <td>{{ p.metodo_pago }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Todavía no hay pagos registrados.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="tarjeta">
+    <h3>¿Tienes una duda sobre tu cuenta?</h3>
+    <p class="texto-suave">Contacta con {{ cliente.nombre_comercial }} para revisar tus compras y condiciones de crédito.</p>
+</div>
+{% endblock %}

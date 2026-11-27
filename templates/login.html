@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ingresar</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-izquierda">
+        <p class="etiqueta">MÁS CLARIDAD PARA TU NEGOCIO</p>
+        <h1>Cada compra.<br>Cada cuenta.<br>Todo en orden.</h1>
+        <p class="texto-suave">Organiza los créditos de tus clientes y conoce cuánto y cuándo deben pagar.</p>
+    </div>
+
+    <div class="login-derecha">
+        <form method="POST" class="login-form">
+            <h2>Bienvenido</h2>
+            <p class="texto-suave">Accede a tu cuenta para continuar.</p>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+
+            <label for="usuario">Usuario</label>
+            <input type="text" id="usuario" name="usuario" required>
+
+            <label for="contrasena">Contraseña</label>
+            <input type="password" id="contrasena" name="contrasena" required>
+
+            <button type="submit">Ingresar</button>
+            <p class="texto-suave">¿Necesitas ayuda para acceder? Contacta con el administrador de tu cuenta.</p>
+        </form>
+    </div>
+</body>
+</html>

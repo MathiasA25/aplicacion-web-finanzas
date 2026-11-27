@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block titulo %}Cuentas por cobrar{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set roles = {'SISTEMA': 'Administrador del sistema', 'NEGOCIO': 'Administrador del negocio', 'CLIENTE': 'Cliente'} %}
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo"></div>
+
+        {% if session.rol == 'SISTEMA' %}
+            <p class="menu-titulo">PLATAFORMA</p>
+            <a href="{{ url_for('tiendas') }}" class="{{ 'activo' if pagina == 'tiendas' }}">Tiendas</a>
+        {% elif session.rol == 'NEGOCIO' %}
+            <p class="menu-titulo">MI NEGOCIO</p>
+            <a href="{{ url_for('clientes') }}" class="{{ 'activo' if pagina == 'clientes' }}">Clientes</a>
+            <a href="{{ url_for('productos') }}" class="{{ 'activo' if pagina == 'productos' }}">Productos y servicios</a>
+            <a href="{{ url_for('compra_nueva') }}" class="{{ 'activo' if pagina == 'nueva_compra' }}">Nueva compra</a>
+            <a href="{{ url_for('estado_cuenta') }}" class="{{ 'activo' if pagina == 'estados' }}">Estados de cuenta</a>
+            <a href="{{ url_for('cronogramas') }}" class="{{ 'activo' if pagina == 'cronogramas' }}">Cronogramas</a>
+            <a href="{{ url_for('pagos') }}" class="{{ 'activo' if pagina == 'pagos' }}">Pagos</a>
+        {% else %}
+            <p class="menu-titulo">ÁREA PERSONAL</p>
+            <a href="{{ url_for('mi_cuenta') }}" class="{{ 'activo' if pagina == 'mi_cuenta' }}">Mi cuenta</a>
+        {% endif %}
+
+        <a href="{{ url_for('logout') }}" class="cerrar">Cerrar sesión</a>
+    </aside>
+
+    <div class="principal">
+        <header class="cabecera">
+            <span>{{ session.nombre_tienda or 'Administración de la plataforma' }}</span>
+            <div class="usuario">
+                <span class="avatar">{{ session.usuario[:2]|upper }}</span>
+                <div>
+                    <strong>{{ session.usuario }}</strong>
+                    <small>{{ roles[session.rol] }}</small>
+                </div>
+            </div>
+        </header>
+
+        <main class="contenido">
+            {% block contenido %}{% endblock %}
+        </main>
+    </div>
+</div>
+</body>
+</html>

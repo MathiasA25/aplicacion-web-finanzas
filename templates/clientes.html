@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set pagina = 'clientes' %}
+{% block titulo %}Clientes{% endblock %}
+
+{% block contenido %}
+    <p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+
+    <div class="barra">
+        <h2>Clientes</h2>
+        <a href="{{ url_for('cliente_nuevo') }}" class="boton">+ Nuevo cliente</a>
+    </div>
+{% for m in get_flashed_messages() %}<div class="aviso">{{ m }}</div>{% endfor %}
+    {% if aviso %}
+        <div class="aviso">
+            Cliente registrado. Entrega estos datos de acceso (la contraseña no se volverá a mostrar):<br>
+            Usuario: <strong>{{ aviso.usuario }}</strong> &nbsp;|&nbsp;
+            Contraseña temporal: <strong>{{ aviso.clave }}</strong>
+        </div>
+    {% endif %}
+
+    <div class="tarjeta">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>CLIENTE</th>
+                    <th>DOCUMENTO</th>
+                    <th>LÍMITE</th>
+                    <th>TOTAL A PAGAR</th>
+                    <th>TASA</th>
+                    <th>ESTADO</th>
+                    <th>ACCIONES</th>
+                </tr>
+            </thead>
+            <tbody>
+               {% for c in clientes %}
+                <tr>
+                    <td>{{ c.nombre_cliente }}</td>
+                    <td>{{ c.documento_cliente }}</td>
+                    <td>
+                        {% if c.limite_credito is not none %}
+                            {{ c.moneda }} {{ '%.2f'|format(c.limite_credito) }}
+                        {% else %}
+                            Sin condiciones
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ c.moneda or 'PEN' }} {{ '%.2f'|format(deudas[c.id_cliente].total) }}
+                        {% if deudas[c.id_cliente].mora %}<span class="badge badge-rojo">Vencida</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if c.tasa_interes is not none %}
+                            {{ '%.2f'|format(c.tasa_interes) }}% {{ c.periodo_tasa }}
+                        {% else %}-{% endif %}
+                    </td>
+                    <td>{{ c.estado }}</td>
+                    <td><a href="{{ url_for('cliente_editar', id_cliente=c.id_cliente) }}" class="boton boton-claro boton-chico">Editar</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6">Todavía no hay clientes registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set pagina = 'pagos' %}
+{% block titulo %}Registrar pago{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+<h2>Registrar pago</h2>
+
+{% for m in get_flashed_messages() %}<div class="aviso">{{ m }}</div>{% endfor %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="GET" class="tarjeta">
+    <div class="grid-form">
+        <div><label>Cliente
+            <select name="id_cliente" onchange="this.form.submit()">
+                {% for c in clientes %}
+                <option value="{{ c.id_cliente }}" {% if c.id_cliente == id_cliente %}selected{% endif %}>{{ c.nombre_cliente }}</option>
+                {% endfor %}
+            </select></label>
+            <small class="ayuda">Cliente que realiza el pago.</small></div>
+        <div><label>Deuda a cancelar
+            <select name="clave" onchange="this.form.submit()">
+                {% for d in deudas %}
+                <option value="{{ d.clave }}" {% if deuda and d.clave == deuda.clave %}selected{% endif %}>{{ d.titulo }}</option>
+                {% endfor %}
+            </select></label>
+            <small class="ayuda">Ciclo de fin de mes o cuota que se va a pagar. No se permiten pagos parciales.</small></div>
+        <div><label>Fecha de pago
+            <input type="date" name="fecha_pago" value="{{ fecha_pago.isoformat() }}"
+                   max="{{ hoy.isoformat() }}" onchange="this.form.submit()"></label>
+            <small class="ayuda">Día en que el cliente pagó. No puede ser futura y define los días de mora.</small></div>
+    </div>
+</form>
+
+{% if deuda %}
+<div class="tarjeta">
+    <div class="barra">
+        <h3>Deuda exigible · vence el {{ deuda.vencimiento.strftime('%d/%m/%Y') }}</h3>
+        {% if deuda.dias_mora > 0 %}
+            <span class="badge badge-rojo">{{ deuda.dias_mora }} días de atraso</span>
+        {% else %}
+            <span class="badge badge-ambar">Al día</span>
+        {% endif %}
+    </div>
+    <p class="texto-suave">Prelación de pagos: 1) interés moratorio, 2) interés compensatorio, 3) capital.</p>
+    <div class="totales">
+        <div><span>1. Interés moratorio ({{ deuda.dias_mora }} días)</span><strong>{{ moneda }} {{ '%.2f'|format(deuda.mora) }}</strong></div>
+        <div><span>2. Interés compensatorio</span><strong>{{ moneda }} {{ '%.2f'|format(deuda.interes) }}</strong></div>
+        <div><span>3. Capital</span><strong>{{ moneda }} {{ '%.2f'|format(deuda.capital) }}</strong></div>
+        <div class="total-final"><span>Total exigible</span><strong>{{ moneda }} {{ '%.2f'|format(deuda.total) }}</strong></div>
+    </div>
+    <p class="texto-suave">Se cancela: {{ deuda.detalle }}.</p>
+</div>
+
+<form method="POST" class="tarjeta">
+    <input type="hidden" name="id_cliente" value="{{ id_cliente }}">
+    <input type="hidden" name="clave" value="{{ deuda.clave }}">
+    <input type="hidden" name="fecha_pago" value="{{ fecha_pago.isoformat() }}">
+
+    <h3>Datos del pago</h3>
+    <div class="grid-form">
+        <div><label>Medio de pago
+            <select name="metodo_pago">
+                <option>Efectivo</option>
+                <option>Yape</option>
+                <option>Plin</option>
+                <option>Transferencia</option>
+            </select></label>
+            <small class="ayuda">Cómo pagó el cliente.</small></div>
+        <div><label>Monto recibido (pago total)
+            <input type="text" value="{{ moneda }} {{ '%.2f'|format(deuda.total) }}" readonly></label>
+            <small class="ayuda">Siempre es el total exigible. No se aceptan pagos parciales.</small></div>
+        <div><label>Referencia de operación
+            <input type="text" name="referencia" maxlength="50" placeholder="Opcional"></label>
+            <small class="ayuda">Opcional. Número de operación o comprobante del pago.</small></div>
+    </div>
+
+    <div class="acciones">
+        <a href="{{ url_for('estado_cuenta', id_cliente=id_cliente) }}" class="boton boton-claro">Volver al estado de cuenta</a>
+        <button type="submit" class="boton">Confirmar pago</button>
+    </div>
+</form>
+{% else %}
+<div class="tarjeta">Este cliente no tiene deudas pendientes.</div>
+{% endif %}
+{% endblock %}

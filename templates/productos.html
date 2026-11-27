@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set pagina = 'productos' %}
+{% block titulo %}Productos y servicios{% endblock %}
+
+{% block contenido %}
+<p class="etiqueta">GESTIÓN DE CRÉDITO</p>
+<div class="barra">
+    <h2>Productos y servicios</h2>
+    <a href="{{ url_for('producto_form') }}" class="boton">+ Agregar producto</a>
+</div>
+
+{% for m in get_flashed_messages() %}<div class="aviso">{{ m }}</div>{% endfor %}
+
+<div class="tarjeta">
+    <table class="tabla">
+        <thead>
+            <tr>
+                <th>IMAGEN</th><th>PRODUCTO / SERVICIO</th><th>UNIDAD</th><th>CONTADO</th>
+                <th>CRÉDITO</th><th>MODALIDAD</th><th>ESTADO</th><th>ACCIONES</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in productos %}
+            <tr>
+                <td>
+                    {% if p.imagen %}
+                        <img class="miniatura" src="{{ url_for('static', filename=p.imagen) }}" alt="">
+                    {% else %}
+                        <div class="miniatura sin-imagen">Sin imagen</div>
+                    {% endif %}
+                </td>
+                <td>{{ p.nombre }}<br><small class="texto-suave">{{ p.tipo }}</small></td>
+                <td>{{ p.unidad_medida }}</td>
+                <td>S/ {{ '%.2f'|format(p.precio_contado) }}</td>
+                <td>S/ {{ '%.2f'|format(p.precio_credito) }}</td>
+                <td>{{ 'Fin de mes y cuotas' if p.modalidad_permitida == 'AMBAS' else 'Solo fin de mes' }}</td>
+                <td><span class="badge {{ 'badge-verde' if p.estado == 'Activo' else 'badge-gris' }}">{{ p.estado }}</span></td>
+                <td>
+                    <div class="acciones-fila">
+                        <a href="{{ url_for('producto_form', id_producto=p.id_producto) }}" class="boton boton-claro boton-chico">Editar</a>
+                        <form method="POST" action="{{ url_for('producto_estado', id_producto=p.id_producto) }}">
+                            <button type="submit" class="boton boton-claro boton-chico">
+                                {{ 'Dar de baja' if p.estado == 'Activo' else 'Reactivar' }}
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">Todavía no hay productos registrados.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
