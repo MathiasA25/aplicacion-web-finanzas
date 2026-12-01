@@ -1,19 +1,26 @@
-import pyodbc
-
-CADENA_CONEXION = (
-"DRIVER={ODBC Driver 17 for SQL Server};"
-    "SERVER=localhost;"
-    "DATABASE=finanzas_database;"
-    "Trusted_Connection=yes;"
-    "TrustServerCertificate=yes;"
-)
+import os
+import mysql.connector
 
 def obtener_conexion():
-    return pyodbc.connect(CADENA_CONEXION)
+    host = os.getenv("MYSQLHOST", "localhost")
+    port = int(os.getenv("MYSQLPORT", "3306"))
+    user = os.getenv("MYSQLUSER", "root")
+    password = os.getenv("MYSQLPASSWORD", "")
+    database = os.getenv("MYSQLDATABASE", "railway")
 
-if __name__ == '__main__':
+    return mysql.connector.connect(
+        host=host,
+        port=port,
+        user=user,
+        password=password,
+        database=database,
+    )
+
+
+if __name__ == "__main__":
     conexion = obtener_conexion()
     cursor = conexion.cursor()
-    cursor.execute("SELECT DB_NAME()")
+    cursor.execute("SELECT DATABASE()")
     print(cursor.fetchone()[0])
+    cursor.close()
     conexion.close()
