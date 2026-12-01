@@ -1,4 +1,5 @@
 import os
+import re
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
 from werkzeug.security import check_password_hash, generate_password_hash
 from db import obtener_conexion
@@ -22,6 +23,45 @@ def login_requerido(roles):
             return funcion(*args, **kwargs)
         return envoltura
     return decorador
+
+def validar_tasas(f):
+    """Valida tasa compensatoria y moratoria del formulario de cliente."""
+    try:
+        return (
+            finanzas.validar_tope_tasa(
+                f["moneda"],
+                f["tipo_tasa"],
+                float(f["tasa_interes"]),
+                f["periodo_tasa"],
+                f.get("capitalizacion") or None,
+                "compensatoria",
+            )
+            or finanzas.validar_tope_tasa(
+                f["moneda"],
+                f["tipo_tasa_moratoria"],
+                float(f["tasa_moratoria"]),
+                f["periodo_tasa_moratoria"],
+                f.get("capitalizacion_mora") or None,
+                "moratoria",
+            )
+        )
+    except ValueError as e:
+        return str(e)
+
+def validar_datos_contacto(f):
+    """Valida formato y longitud de documento (DNI/CE) y teléfono."""
+    doc = (f.get("documento_cliente") or "").strip()
+    # Acepta DNI (8 dígitos) o CE (9 a 12 caracteres alfanuméricos)
+    if not (re.fullmatch(r"\d{8}", doc) or re.fullmatch(r"[A-Za-z0-9]{9,12}", doc)):
+        return "El documento debe ser un DNI de 8 dígitos o un CE de 9 a 12 caracteres."
+
+    tel = (f.get("telefono_cliente") or "").strip()
+    if tel:
+        # En Perú: celular (9 dígitos) o fijo (7 dígitos). Si prefieres solo 9 dígitos, usa r"\d{9}"
+        if not re.fullmatch(r"\d{7,9}", tel):
+            return "El teléfono debe tener entre 7 y 9 dígitos numéricos (ej. 9 dígitos para celular)."
+
+    return None
 
 @app.route("/")
 def raiz():
@@ -117,12 +157,9 @@ def cliente_nuevo():
 
     if request.method == "POST":
         f = request.form
+        error = validar_datos_contacto(f) or validar_tasas(f)
 
-        if f["tipo_tasa"] == "Nominal" and not f["capitalizacion"]:
-            error = "Si la tasa es nominal, indica su capitalización"
-        elif f["tipo_tasa_moratoria"] == "Nominal" and not f["capitalizacion_mora"]:
-            error = "Si la tasa moratoria es nominal, indica su capitalización"
-        else:
+        if not error:
             conexion = obtener_conexion()
             cur = conexion.cursor()
             try:
@@ -804,52 +841,64 @@ def cliente_editar(id_cliente):
     }
 
     error = None
-    guardado = False
     if request.method == "POST":
         f = request.form
-        valores = f
-        if f["tipo_tasa"] == "Nominal" and not f["capitalizacion"]:
-            error = "Si la tasa es nominal, indica su capitalización"
-        elif f["tipo_tasa_moratoria"] == "Nominal" and not f["capitalizacion_mora"]:
-            error = "Si la tasa moratoria es nominal, indica su capitalización"
-        else:
+        error = validar_datos_contacto(f) or validar_tasas(f)
+
+        if not error:
+            conexion = obtener_conexion()
+            cur = conexion.cursor()
             try:
                 hora_corte = datetime.strptime(f["hora_corte"], "%H:%M").time()
                 cur.execute("""
-                    UPDATE Cliente
-                    SET nombre_cliente = ?, documento_cliente = ?, telefono_cliente = ?,
-                        correo_cliente = ?, direccion_cliente = ?
-                    WHERE id_cliente = ? AND id_tienda = ?
-                """, (f["nombre_cliente"], f["documento_cliente"],
-                      f["telefono_cliente"] or None, f["correo_cliente"] or None,
-                      f["direccion_cliente"] or None, id_cliente, session["id_tienda"]))
+                            UPDATE Cliente
+                            SET nombre_cliente    = ?,
+                                documento_cliente = ?,
+                                telefono_cliente  = ?,
+                                correo_cliente    = ?,
+                                direccion_cliente = ?
+                            WHERE id_cliente = ?
+                              AND id_tienda = ?
+                            """, (f["nombre_cliente"], f["documento_cliente"],
+                                  f["telefono_cliente"] or None, f["correo_cliente"] or None,
+                                  f["direccion_cliente"] or None, id_cliente, session["id_tienda"]))
                 cur.execute("""
-                    UPDATE Configuracion_Credito
-                    SET moneda = ?, limite_credito = ?, plazo_maximo = ?, tipo_tasa = ?,
-                        tasa_interes = ?, periodo_tasa = ?, capitalizacion = ?,
-                        dia_corte = ?, hora_corte = ?, dia_pago = ?
-                    WHERE id_cliente = ?
-                """, (f["moneda"], float(f["limite_credito"]), int(f["plazo_maximo"]),
-                      f["tipo_tasa"], float(f["tasa_interes"]), f["periodo_tasa"],
-                      f["capitalizacion"] or None, int(f["dia_corte"]), hora_corte,
-                      int(f["dia_pago"]), id_cliente))
+                            UPDATE Configuracion_Credito
+                            SET moneda         = ?,
+                                limite_credito = ?,
+                                plazo_maximo   = ?,
+                                tipo_tasa      = ?,
+                                tasa_interes   = ?,
+                                periodo_tasa   = ?,
+                                capitalizacion = ?,
+                                dia_corte      = ?,
+                                hora_corte     = ?,
+                                dia_pago       = ?
+                            WHERE id_cliente = ?
+                            """, (f["moneda"], float(f["limite_credito"]), int(f["plazo_maximo"]),
+                                  f["tipo_tasa"], float(f["tasa_interes"]), f["periodo_tasa"],
+                                  f["capitalizacion"] or None, int(f["dia_corte"]), hora_corte,
+                                  int(f["dia_pago"]), id_cliente))
                 cur.execute("""
-                    UPDATE Configuracion_Mora
-                    SET tipo_tasa_moratoria = ?, tasa_moratoria = ?, periodo_tasa = ?,
-                        capitalizacion = ?
-                    WHERE id_cliente = ?
-                """, (f["tipo_tasa_moratoria"], float(f["tasa_moratoria"]),
-                      f["periodo_tasa_moratoria"], f["capitalizacion_mora"] or None, id_cliente))
+                            UPDATE Configuracion_Mora
+                            SET tipo_tasa_moratoria = ?,
+                                tasa_moratoria      = ?,
+                                periodo_tasa        = ?,
+                                capitalizacion      = ?
+                            WHERE id_cliente = ?
+                            """, (f["tipo_tasa_moratoria"], float(f["tasa_moratoria"]),
+                                  f["periodo_tasa_moratoria"], f["capitalizacion_mora"] or None, id_cliente))
                 conexion.commit()
-                guardado = True
+                flash("Condiciones del cliente guardadas correctamente.")
+                return redirect(url_for("clientes"))
             except Exception as e:
                 conexion.rollback()
                 error = f"No se pudo guardar el cliente: {e}"
+            finally:
+                conexion.close()
 
-    conexion.close()
-    if guardado:
-        flash("Condiciones del cliente guardadas correctamente.")
-        return redirect(url_for("clientes"))
+        valores = f
+
     return render_template("cliente_form.html", error=error, f=valores, cliente=cliente)
 
 

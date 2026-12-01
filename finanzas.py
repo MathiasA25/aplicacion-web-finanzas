@@ -159,6 +159,45 @@ def tasas_diaria_y_mensual(tipo_tasa, tasa_pct, periodo_tasa, capitalizacion=Non
     dias = DIAS_PERIODO[periodo_tasa]
     return tasa_equivalente(tasa, dias, 1), tasa_equivalente(tasa, dias, DIAS_MES)
 
+# Topes referenciales del BCRP (Circular 0008-2021), vigentes 01/11/2026 - 30/04/2027
+TOPES_TEA_PCT = {
+    "PEN": 114.68,
+    "USD": 103.14,
+}
+FACTOR_TOPE_MORATORIO = 0.15  # 15% del tope compensatorio máximo
+
+def a_tea_porcentaje(tipo_tasa, tasa_pct, periodo_tasa, capitalizacion=None):
+    """Convierte una tasa ingresada (%) a su TEA equivalente (%) en base DIAS_ANO."""
+    if tasa_pct < 0:
+        raise ValueError("La tasa no puede ser negativa.")
+    if periodo_tasa not in DIAS_PERIODO:
+        raise ValueError("Periodo de tasa no válido.")
+    if tipo_tasa == "Nominal":
+        if not capitalizacion:
+            raise ValueError("Falta la capitalización para la tasa nominal.")
+        if capitalizacion not in DIAS_PERIODO:
+            raise ValueError("Capitalización no válida.")
+
+    tasa_periodo = a_tasa_efectiva(tipo_tasa, tasa_pct, periodo_tasa, capitalizacion)
+    tea_decimal = tasa_equivalente(tasa_periodo, DIAS_PERIODO[periodo_tasa], DIAS_ANO)
+    return round(tea_decimal * 100, 6)
+
+
+def validar_tope_tasa(moneda, tipo_tasa, tasa_pct, periodo_tasa,
+                      capitalizacion=None, tipo_interes="compensatoria"):
+    """Devuelve un mensaje de error si la tasa supera el tope vigente; si no, None."""
+    tope = TOPES_TEA_PCT.get(moneda, TOPES_TEA_PCT["PEN"])
+    if tipo_interes == "moratoria":
+        tope = round(tope * FACTOR_TOPE_MORATORIO, 2)
+
+    tea_pct = a_tea_porcentaje(tipo_tasa, tasa_pct, periodo_tasa, capitalizacion)
+    if tea_pct > tope:
+        return (
+            f"La tasa {tipo_interes} equivale a {tea_pct:.2f}% TEA y supera "
+            f"el tope máximo vigente de {tope:.2f}% TEA para {moneda}."
+        )
+    return None
+
 if __name__ == "__main__":
     tea = a_tasa_efectiva("Efectiva", 24, "Anual")
     tasa_diaria = tasa_equivalente(tea, DIAS_ANO, 1)
@@ -185,3 +224,4 @@ if __name__ == "__main__":
     print(determinar_fecha_vencimiento(datetime(2026, 9, 30, 12, 30), 20, 26))
     print(determinar_fecha_vencimiento(datetime(2026, 9, 20, 23, 59, 59), 20, 26))
     print(determinar_fecha_vencimiento(datetime(2026, 9, 21, 0, 0), 20, 26))
+

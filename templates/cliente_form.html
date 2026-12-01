@@ -27,11 +27,20 @@
                 <input type="text" name="nombre_cliente" value="{{ f.get('nombre_cliente', '') }}" required></label>
                 <small class="ayuda">Nombre completo, como figura en su documento.</small></div>
             <div><label>Documento (DNI / CE)
-                <input type="text" name="documento_cliente" value="{{ f.get('documento_cliente', '') }}" required></label>
-                <small class="ayuda">DNI o carné de extranjería del cliente.</small></div>
-            <div><label>Teléfono
-                <input type="text" name="telefono_cliente" value="{{ f.get('telefono_cliente', '') }}"></label>
-                <small class="ayuda">Opcional. Para contactar al cliente.</small></div>
+    <input type="text" name="documento_cliente"
+           pattern="(\d{8}|[A-Za-z0-9]{9,12})"
+           maxlength="12"
+           title="DNI de 8 dígitos o CE de 9 a 12 caracteres"
+           value="{{ f.get('documento_cliente', '') }}" required></label>
+    <small class="ayuda">DNI (8 dígitos) o carné de extranjería (9 a 12 caracteres).</small></div>
+
+<div><label>Teléfono
+    <input type="text" name="telefono_cliente"
+           pattern="\d{7,9}"
+           maxlength="9"
+           title="Entre 7 y 9 dígitos numéricos (ej. 9 dígitos para celular)"
+           value="{{ f.get('telefono_cliente', '') }}"></label>
+    <small class="ayuda">Opcional. Entre 7 y 9 dígitos numéricos (9 dígitos para celular).</small></div>
             <div><label>Correo
                 <input type="email" name="correo_cliente" value="{{ f.get('correo_cliente', '') }}"></label>
                 <small class="ayuda">Opcional. Ejemplo: cliente@correo.com.</small></div>
@@ -71,7 +80,7 @@
             <div><label>Tasa compensatoria (%)
                 <input type="number" name="tasa_interes" step="0.0000001" min="0.0000001"
                        value="{{ f.get('tasa_interes', '') }}" required></label>
-                <small class="ayuda">Interés por financiar la compra, en porcentaje con hasta 7 decimales. Ejemplo: 24 para 24%.</small></div>
+                <small class="ayuda">Interés por financiar la compra, en porcentaje (hasta 7 decimales). No puede superar el tope vigente del BCRP para la moneda seleccionada.</small></div>
             <div><label>Periodo de la tasa
                 <select name="periodo_tasa">{{ opciones(periodos, f.get('periodo_tasa', 'Mensual')) }}</select></label>
                 <small class="ayuda">Periodo al que corresponde la tasa. Ejemplo: Anual si la tasa es 24% anual.</small></div>
@@ -103,7 +112,7 @@
             <div><label>Tasa moratoria (%)
                 <input type="number" name="tasa_moratoria" step="0.0000001" min="0"
                        value="{{ f.get('tasa_moratoria', '') }}" required></label>
-                <small class="ayuda">Interés adicional por pagar después del vencimiento, en porcentaje con hasta 7 decimales.</small></div>
+                <small class="ayuda">Interés adicional por atraso, en porcentaje (hasta 7 decimales). Sujeto al tope moratorio vigente.</small></div>
             <div><label>Periodo de la tasa moratoria
                 <select name="periodo_tasa_moratoria">{{ opciones(periodos, f.get('periodo_tasa_moratoria', 'Mensual')) }}</select></label>
                 <small class="ayuda">Periodo al que corresponde la tasa moratoria.</small></div>
