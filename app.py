@@ -82,7 +82,7 @@ def login():
             "SELECT u.id_usuario, u.contrasena_hash, u.rol, u.id_tienda, "
             "t.nombre_comercial, t.estado AS estado_tienda "
             "FROM Usuario u LEFT JOIN Tienda t ON t.id_tienda = u.id_tienda "
-            "WHERE u.usuario = ?",
+            "WHERE u.usuario = %s",
             (usuario,),
         )
         fila = cur.fetchone()
