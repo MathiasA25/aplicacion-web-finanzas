@@ -86,17 +86,20 @@ def login():
             (usuario,),
         )
         fila = cur.fetchone()
+        cur.close()
         conexion.close()
 
-        if fila and check_password_hash(fila.contrasena_hash, clave):
-            if fila.estado_tienda == "Inactiva":
+        if fila and check_password_hash(fila[1], clave):
+            id_usuario, _, rol, id_tienda, nombre_comercial, estado_tienda = fila
+
+            if estado_tienda == "Inactiva":
                 error = "El negocio está dado de baja. Contacta al administrador de la plataforma."
             else:
-                session["id_usuario"] = fila.id_usuario
+                session["id_usuario"] = id_usuario
                 session["usuario"] = usuario
-                session["rol"] = fila.rol
-                session["id_tienda"] = fila.id_tienda
-                session["nombre_tienda"] = fila.nombre_comercial
+                session["rol"] = rol
+                session["id_tienda"] = id_tienda
+                session["nombre_tienda"] = nombre_comercial
                 return redirect(url_for("inicio"))
         else:
             error = "Usuario o contraseña incorrectos"
