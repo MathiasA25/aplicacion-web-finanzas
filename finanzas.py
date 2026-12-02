@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 DIAS_ANO = 360
 DIAS_MES = 30
@@ -133,15 +133,28 @@ def calcular_pago_fin_de_mes(monto, tasa_diaria, tasa_mora_diaria,
 def ultimo_dia_del_mes(anio, mes):
     return calendar.monthrange(anio, mes)[1]
 
+def _a_time(valor_hora):
+    if isinstance(valor_hora, time):
+        return valor_hora
+    if isinstance(valor_hora, timedelta):
+        total_segundos = int(valor_hora.total_seconds()) % 86400
+        horas = total_segundos // 3600
+        minutos = (total_segundos % 3600) // 60
+        segundos = total_segundos % 60
+        return time(horas, minutos, segundos)
+    if isinstance(valor_hora, str):
+        return time.fromisoformat(valor_hora)
+    raise TypeError(f"hora_corte no soportada: {type(valor_hora).__name__}")
 
 def determinar_fecha_vencimiento(fecha_compra, dia_corte, dia_pago,
                                  hora_corte=time(23, 59, 59)):
     """fecha_compra es un datetime. Devuelve la fecha (date) en que vence la compra."""
     anio, mes = fecha_compra.year, fecha_compra.month
+    hora_corte_valida = _a_time(hora_corte)
 
     # Corte de este mes, con su hora
     dia = min(dia_corte, ultimo_dia_del_mes(anio, mes))
-    corte = datetime.combine(date(anio, mes, dia), hora_corte)
+    corte = datetime.combine(date(anio, mes, dia), hora_corte_valida)
 
     # Antes del corte: este mes. Después: el mes siguiente.
     primer_dia_mes = date(anio, mes, 1)
